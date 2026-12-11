@@ -1,0 +1,71 @@
+{
+  "study_id": "v3-plan-screen-20261123",
+  "design_version": "v3-plan-screen",
+  "status": "approved",
+  "authorization": "User authorized all three tasks, two L4s, one GPU per model, full design discretion and active monitoring on 2026-11-23. Additional settings chosen before any V3 validation results.",
+  "model": "openrouter/openai/gpt-6-luna",
+  "arms": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "max_api_usd": 25,
+  "api_retries": 1,
+  "api_timeout_seconds": 120,
+  "max_api_calls_per_planner": 80,
+  "max_context_chars": 200000,
+  "max_output_tokens": 4000,
+  "tasks": {
+    "covertype": {
+      "task_spec": "/home/ml-agent-v2-20261119/studies/covertype-baselines-v2-20261119/runs/covertype/seed-{seed}/baseline/trial-0000/task.json",
+      "baseline_dir": "/home/ml-agent-v2-20261119/studies/covertype-baselines-v2-20261119/runs/covertype/seed-{seed}/baseline",
+      "baseline_sha256": {
+        "1": "8a746ea042b4b3f1a60d9cd856e4c10c10a75749c1841176b5fc57d0e3070537",
+        "2": "178e28e0c8777d89eecc63af8731e61e4694f42a178e841609fe2b70b9f5b885",
+        "3": "8530dab336c12fad39dc965a2738b451171a73d3b984f6e7cf88e3893729bf28"
+      },
+      "full_epochs": 10,
+      "screen_epochs": 5,
+      "round_size": 2,
+      "rounds": 8,
+      "budget_seconds": 210,
+      "timeout_seconds": 75
+    },
+    "sst2": {
+      "task_spec": "/home/ml-agent-baselines-20261118/studies/text-baselines-20261118/runs/sst2/seed-{seed}/baseline/trial-0000/task.json",
+      "baseline_dir": "/home/ml-agent-baselines-20261118/studies/text-baselines-20261118/runs/sst2/seed-{seed}/baseline",
+      "baseline_sha256": {
+        "1": "cbace83c8c165e5dab7f717ad227a91d2c7c3c6ee87fa9243fc6e4c61ffe7a5e",
+        "2": "f2426dcd2eca0a356d30667d2eb76e116aa1d00fb7c17cb37f7777673212a73e",
+        "3": "615eacbce6173b6c9f2284f6467204d8405c9df90efa05a0a6dd153180aa4f07"
+      },
+      "full_epochs": 4,
+      "screen_epochs": 2,
+      "round_size": 2,
+      "rounds": 8,
+      "budget_seconds": 420,
+      "timeout_seconds": 150
+    },
+    "cifar100": {
+      "task_spec": "/home/ml-agent-baselines-20261118/studies/cnn-baselines-20261118/runs/cifar100/seed-{seed}/baseline/trial-0000/task.json",
+      "baseline_dir": "/home/ml-agent-baselines-20261118/studies/cnn-baselines-20261118/runs/cifar100/seed-{seed}/baseline",
+      "baseline_sha256": {
+        "1": "a63df268877f6e0b05addf8a0e7372d5564918eaa4ba8f39872bf452e48cd5fc",
+        "2": "64537934a5b59f5d450df5254b65006cdbda802a6c5dc2cc9f87fe6ad6ffdc31",
+        "3": "300a9a9123ebc8779da52bae1fd941e08ef843c0e5a6a91d0b692158ba2ab320"
+      },
+      "full_epochs": 100,
+      "screen_epochs": 50,
+      "round_size": 2,
+      "rounds": 8,
+      "budget_seconds": 11520,
+      "timeout_seconds": 3900
+    }
+  }
+}

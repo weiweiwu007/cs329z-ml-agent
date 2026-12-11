@@ -44,13 +44,14 @@ def head(input_dim: int, classes: int, recipe: Recipe) -> nn.Sequential:
 
 
 class CifarResNet(nn.Module):
-    def __init__(self, classes: int, recipe: Recipe):
+    def __init__(self, classes: int, recipe: Recipe, *, stem_stride: int = 1):
         super().__init__()
         if recipe.cnn_channels is None or recipe.cnn_blocks is None:
             raise ValueError("CNN stage channels and block counts must be explicit.")
         width = recipe.cnn_channels[0]
+        # stem_stride 2 halves 64x64 inputs once, so the stages see the same 32x32 maps as CIFAR.
         self.stem = nn.Sequential(
-            nn.Conv2d(3, width, 3, 1, 1, bias=False), nn.BatchNorm2d(width), nn.ReLU()
+            nn.Conv2d(3, width, 3, stem_stride, 1, bias=False), nn.BatchNorm2d(width), nn.ReLU()
         )
         stages = []
         for stage, (outgoing, count) in enumerate(zip(recipe.cnn_channels, recipe.cnn_blocks)):
@@ -78,7 +79,10 @@ def transform(images: torch.Tensor, recipe: Recipe, dataset, *, training: bool):
     if training and recipe.augmentation != "none":
         padded = torch.nn.functional.pad(x, (4, 4, 4, 4), mode="reflect")
         offsets = torch.randint(0, 9, (len(x), 2))
-        x = torch.stack([padded[i, :, y : y + 32, z : z + 32] for i, (y, z) in enumerate(offsets)])
+        side = x.shape[-1]
+        x = torch.stack(
+            [padded[i, :, y : y + side, z : z + side] for i, (y, z) in enumerate(offsets)]
+        )
         flip = torch.rand(len(x)) < 0.5
         x[flip] = x[flip].flip(-1)
         if recipe.augmentation == "crop_flip_color":

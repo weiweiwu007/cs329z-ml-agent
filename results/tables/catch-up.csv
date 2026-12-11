@@ -1,0 +1,31 @@
+task,series,study_or_repeat,after_run_1,after_run_2,after_run_3
+letter-e5,barebone with feedback,seed-1,85.06,87.38,92.28
+letter-e5,barebone with feedback,seed-2,89.48,92.80,93.13
+letter-e5,barebone with feedback,seed-3,84.96,89.61,91.10
+letter-e5,barebone with feedback,MEAN n=3,86.50,89.93,92.17
+letter-e5,playbook first run,MEAN n=13,95.08,,
+letter-e5,playbook first run,BEST r7-mexpc,96.86,,
+chess-e5,barebone with feedback,seed-1,56.37,59.99,61.47
+chess-e5,barebone with feedback,seed-2,52.58,59.63,63.39
+chess-e5,barebone with feedback,seed-3,55.68,61.86,63.02
+chess-e5,barebone with feedback,MEAN n=3,54.87,60.49,62.63
+chess-e5,playbook first run,MEAN n=13,61.72,,
+chess-e5,playbook first run,BEST r10-mexpb,73.15,,
+cifar100-e5,barebone with feedback,seed-1,45.40,52.08,52.08
+cifar100-e5,barebone with feedback,seed-2,50.10,56.04,56.32
+cifar100-e5,barebone with feedback,seed-3,49.96,49.96,49.96
+cifar100-e5,barebone with feedback,MEAN n=3,48.49,52.69,52.79
+cifar100-e5,playbook first run,MEAN n=7,55.45,,
+cifar100-e5,playbook first run,BEST r10-cexph,56.91,,
+qnli-lora-75s,barebone with feedback,seed-1,77.43,77.59,78.00
+qnli-lora-75s,barebone with feedback,seed-2,77.10,77.36,77.65
+qnli-lora-75s,barebone with feedback,seed-3,79.75,79.75,79.75
+qnli-lora-75s,barebone with feedback,MEAN n=3,78.10,78.24,78.47
+qnli-lora-75s,playbook first run,MEAN n=3,81.75,,
+qnli-lora-75s,playbook first run,BEST r8-lexp,82.54,,
+sst2-lora-75s,barebone with feedback,seed-1,76.95,78.78,79.01
+sst2-lora-75s,barebone with feedback,seed-2,76.83,76.95,77.06
+sst2-lora-75s,barebone with feedback,seed-3,76.15,76.15,77.06
+sst2-lora-75s,barebone with feedback,MEAN n=3,76.64,77.29,77.71
+sst2-lora-75s,playbook first run,MEAN n=3,78.34,,
+sst2-lora-75s,playbook first run,BEST r10-lexpc,78.82,,

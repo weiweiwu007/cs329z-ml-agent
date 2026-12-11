@@ -1,0 +1,70 @@
+task,wording,study,before_mean,after_mean,before_repeats,after_repeats
+letter-e5,General rules,r11-mgena,90.63,91.00,90.20 91.10 90.58,90.80 91.58 90.63
+letter-e5,General rules,r11-mgenb,90.48,91.34,89.88 90.93 90.63,90.40 91.48 92.13
+letter-e5,General rules,r11-mgenc,90.57,89.24,90.20 90.93 90.58,88.68 89.86 89.18
+letter-e5,General rules,MEAN n=3,90.56,90.53,,
+letter-e5,Rules with sizes,r12-mlita,90.75,93.53,89.88 91.10 91.25,92.88 93.63 94.08
+letter-e5,Rules with sizes,r12-mlitb,90.33,92.85,90.03 89.48 91.48,92.78 93.10 92.65
+letter-e5,Rules with sizes,r12-mlitc,89.87,93.45,88.18 91.10 90.33,93.40 93.40 93.55
+letter-e5,Rules with sizes,MEAN n=3,90.32,93.28,,
+letter-e5,Recipes,r10-mexpa,90.30,95.29,90.20 90.13 90.58,95.68 95.30 94.90
+letter-e5,Recipes,r10-mexpb,90.60,96.59,90.20 90.98 90.63,96.35 96.48 96.95
+letter-e5,Recipes,r7-mexpa,90.16,95.97,88.63 90.38 91.48,96.13 96.15 95.63
+letter-e5,Recipes,r7-mexpb,89.96,95.37,88.18 91.10 90.58,95.23 95.15 95.73
+letter-e5,Recipes,r7-mexpc,90.59,96.86,90.20 90.98 90.58,96.85 96.83 96.90
+letter-e5,Recipes,MEAN n=5,90.32,96.02,,
+letter-e5,POOLED_BEFORE n=11 sd=0.29,,90.39,,,
+chess-e5,General rules,r11-mgena,56.56,54.09,57.26 57.49 54.93,56.75 52.86 52.66
+chess-e5,General rules,r11-mgenb,56.30,61.47,55.78 57.49 55.62,61.47 61.33 61.63
+chess-e5,General rules,r11-mgenc,60.80,54.92,58.03 61.13 63.25,55.30 55.36 54.11
+chess-e5,General rules,MEAN n=3,57.89,56.83,,
+chess-e5,Rules with sizes,r12-mlita,57.33,63.45,56.94 60.38 54.68,63.73 63.86 62.77
+chess-e5,Rules with sizes,r12-mlitb,56.86,57.68,56.62 62.22 51.76,56.98 57.55 58.53
+chess-e5,Rules with sizes,r12-mlitc,57.35,60.48,58.39 57.78 55.87,61.95 56.62 62.86
+chess-e5,Rules with sizes,MEAN n=3,57.18,60.54,,
+chess-e5,Recipes,r10-mexpa,56.01,66.43,54.57 58.51 54.95,62.77 68.19 68.33
+chess-e5,Recipes,r10-mexpb,54.34,73.15,55.43 54.27 53.32,73.11 72.50 73.85
+chess-e5,Recipes,r7-mexpa,58.20,56.76,57.26 56.82 60.51,57.03 55.96 57.30
+chess-e5,Recipes,r7-mexpb,58.50,63.95,56.83 63.50 55.18,64.89 62.38 64.57
+chess-e5,Recipes,r7-mexpc,57.62,71.62,55.30 57.14 60.43,71.56 72.30 70.99
+chess-e5,Recipes,MEAN n=5,56.93,66.38,,
+chess-e5,POOLED_BEFORE n=11 sd=1.64,,57.26,,,
+cifar100-e5,General rules,r11-cgena,47.95,54.10,44.46 52.92 46.48,54.06 54.12 54.12
+cifar100-e5,General rules,r11-cgenb,53.49,54.39,54.44 50.74 55.30,56.30 57.26 49.60
+cifar100-e5,General rules,r11-cgenc,46.87,51.67,46.64 47.04 46.92,54.44 49.38 51.18
+cifar100-e5,General rules,MEAN n=3,49.44,53.38,,
+cifar100-e5,Rules with sizes,r12-clita,48.13,57.33,43.38 46.22 54.80,57.54 57.06 57.40
+cifar100-e5,Rules with sizes,r12-clitb,44.82,62.03,41.90 41.66 50.90,62.18 62.26 61.64
+cifar100-e5,Rules with sizes,r12-clitc,47.07,57.33,48.10 56.04 37.08,57.54 57.06 57.40
+cifar100-e5,Rules with sizes,MEAN n=3,46.68,58.90,,
+cifar100-e5,Recipes,r10-cexp,47.76,54.89,47.68 48.08 47.52,54.42 55.80 54.44
+cifar100-e5,Recipes,r10-cexpc,46.26,55.37,47.10 37.48 54.20,56.04 55.60 54.46
+cifar100-e5,Recipes,r8-cexp,48.84,56.79,45.26 56.12 45.14,56.58 56.82 56.98
+cifar100-e5,Recipes,MEAN n=3,47.62,55.68,,
+cifar100-e5,POOLED_BEFORE n=9 sd=2.40,,47.91,,,
+qnli-lora-75s,General rules,r11-lgena,77.27,78.91,77.38 78.58 75.86,80.30 77.98 78.46
+qnli-lora-75s,General rules,r11-lgenb,77.90,79.58,77.45 76.66 79.59,81.73 77.81 79.21
+qnli-lora-75s,General rules,r11-lgenc,77.77,80.09,76.99 78.73 77.58,81.33 80.69 78.25
+qnli-lora-75s,General rules,MEAN n=3,77.65,79.53,,
+qnli-lora-75s,Rules with sizes,r12-llita,78.83,79.66,80.40 78.71 77.38,81.59 79.33 78.07
+qnli-lora-75s,Rules with sizes,r12-llitb,76.65,79.89,77.12 76.84 75.98,79.99 79.52 80.16
+qnli-lora-75s,Rules with sizes,r12-llitc,78.22,82.44,76.68 78.49 79.50,82.48 82.24 82.59
+qnli-lora-75s,Rules with sizes,MEAN n=3,77.90,80.66,,
+qnli-lora-75s,Recipes,r10-lexpb,76.93,82.33,76.30 77.52 76.97,82.96 81.42 82.61
+qnli-lora-75s,Recipes,r10-lexpc,77.30,80.38,77.38 78.33 76.19,80.93 80.07 80.14
+qnli-lora-75s,Recipes,r8-lexp,77.87,82.54,77.94 78.25 77.41,82.74 82.46 82.41
+qnli-lora-75s,Recipes,MEAN n=3,77.36,81.75,,
+qnli-lora-75s,POOLED_BEFORE n=9 sd=0.67,,77.64,,,
+sst2-lora-75s,General rules,r11-lgena,76.95,77.45,76.83 76.83 77.18,76.49 78.67 77.18
+sst2-lora-75s,General rules,r11-lgenb,77.45,78.06,77.41 77.52 77.41,78.67 78.67 76.83
+sst2-lora-75s,General rules,r11-lgenc,77.18,77.94,75.34 79.47 76.72,77.87 77.98 77.98
+sst2-lora-75s,General rules,MEAN n=3,77.19,77.82,,
+sst2-lora-75s,Rules with sizes,r12-llita,77.10,77.45,78.56 77.06 75.69,77.98 77.64 76.72
+sst2-lora-75s,Rules with sizes,r12-llitb,76.72,78.40,77.06 78.10 75.00,78.90 77.18 79.13
+sst2-lora-75s,Rules with sizes,r12-llitc,77.41,78.63,76.83 78.21 77.18,77.87 80.05 77.98
+sst2-lora-75s,Rules with sizes,MEAN n=3,77.08,78.16,,
+sst2-lora-75s,Recipes,r10-lexpb,77.03,78.02,76.83 77.87 76.38,77.87 77.64 78.56
+sst2-lora-75s,Recipes,r10-lexpc,77.37,78.82,78.10 77.06 76.95,79.70 78.44 78.33
+sst2-lora-75s,Recipes,r8-lexp,75.92,78.17,74.20 77.06 76.49,77.18 78.33 79.01
+sst2-lora-75s,Recipes,MEAN n=3,76.77,78.34,,
+sst2-lora-75s,POOLED_BEFORE n=9 sd=0.47,,77.01,,,

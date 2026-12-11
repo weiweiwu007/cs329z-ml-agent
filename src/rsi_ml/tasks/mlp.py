@@ -424,13 +424,31 @@ def _worker_failure(trial_dir: Path, code: int) -> str:
 
 
 def run_trial(
-    task: TaskSpec, recipe: Recipe, prepared_dir: Path, trial_dir: Path, timeout: float
+    task: TaskSpec,
+    recipe: Recipe,
+    prepared_dir: Path,
+    trial_dir: Path,
+    timeout: float,
+    *,
+    stop_after_epoch: int | None = None,
+    resume_from: Path | None = None,
 ) -> TrialResult:
     """Launch a trusted worker with a real wall-time limit and no inherited API keys."""
     from .registry import prepare_task, validate_recipe
 
     started = time.monotonic()
     prepared_dir, trial_dir = Path(prepared_dir).resolve(), Path(trial_dir).resolve()
+    candidate_limit = task.limits.per_trial_seconds
+    if stop_after_epoch is not None and not 1 <= stop_after_epoch <= recipe.epochs:
+        raise ValueError("Stage cutoff must be between epoch 1 and the full training horizon.")
+    if resume_from is not None:
+        if stop_after_epoch != recipe.epochs:
+            raise ValueError("A promotion must request the full training horizon.")
+        resume_from = Path(resume_from).resolve()
+        screen = TrialResult.model_validate_json((resume_from / "result.json").read_text())
+        if screen.status != "screened":
+            raise ValueError("Promotion requires a successfully screened candidate.")
+        candidate_limit -= screen.compute_seconds
     trial_dir.mkdir(parents=True, exist_ok=False)
     (trial_dir / "stdout.log").touch()
     (trial_dir / "stderr.log").touch()
@@ -467,6 +485,19 @@ def run_trial(
         "--out",
         str(trial_dir),
     ]
+    if stop_after_epoch is not None:
+        command.extend(["--stop-after-epoch", str(stop_after_epoch)])
+    if resume_from is not None:
+        command.extend(["--resume-from", str(resume_from)])
+    if candidate_limit <= 0:
+        result = TrialResult(
+            status="timeout",
+            compute_seconds=0,
+            error="Candidate exhausted its per-trial time during screening.",
+            artifact_hashes=_artifact_hashes(trial_dir),
+        )
+        write_json(trial_dir / "result.json", result.model_dump(mode="json"))
+        return result
     # This is subprocess isolation, not an OS security sandbox. The worker
     # contains trusted code and has no network/API operations.
     # A credential-free allowlist; CUDA libraries on GPU VMs may need the last group.
@@ -499,7 +530,7 @@ def run_trial(
         }
     )
     status, error = "completed", None
-    limit = min(timeout, task.limits.per_trial_seconds)
+    limit = min(timeout, candidate_limit)
     with (
         (trial_dir / "stdout.log").open("wb") as stdout,
         (trial_dir / "stderr.log").open("wb") as stderr,
@@ -531,7 +562,7 @@ def run_trial(
             status = "timeout"
             error = (
                 BUDGET_CUT_ERROR
-                if timeout < task.limits.per_trial_seconds
+                if timeout < candidate_limit
                 else "Worker exceeded the per-trial time limit."
             )
     elapsed = time.monotonic() - charge_started
@@ -543,6 +574,11 @@ def run_trial(
                 math.isfinite(v) for v in details["metrics"].values()
             ):
                 raise ValueError("Worker returned missing/nonfinite metrics.")
+            if stop_after_epoch is not None:
+                if details["diagnostics"]["epochs_completed"] != stop_after_epoch:
+                    raise ValueError("Worker stopped at the wrong epoch.")
+                if stop_after_epoch < recipe.epochs:
+                    status = "screened"
         except (OSError, ValueError, KeyError, TypeError):
             status, error = "failed", "Worker result was missing or invalid."
             details = {}

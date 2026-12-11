@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class StrictModel(BaseModel):
@@ -19,6 +19,18 @@ def digest(value: Any) -> str:
     return hashlib.sha256(
         json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     ).hexdigest()
+
+
+# The weight matrices of one BERT encoder layer that can carry a LoRA add-on.
+LoraTarget = Literal[
+    "query",
+    "key",
+    "value",
+    "attention_output",
+    "feedforward_intermediate",
+    "feedforward_output",
+]
+LORA_FIELDS = ("lora_rank", "lora_alpha", "lora_dropout", "lora_targets", "lora_layers")
 
 
 class Recipe(StrictModel):
@@ -46,6 +58,61 @@ class Recipe(StrictModel):
     freeze_encoder_layers: int = Field(default=0, ge=0)
     freeze_embeddings: bool = False
     max_length: int | None = Field(default=None, ge=4, le=512)
+    # LoRA settings: used only by text_lora_classification tasks and None everywhere else.
+    # The descriptions are part of the task statement the agent reads.
+    lora_rank: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "LoRA rank r. Each chosen weight matrix W (out x in) gets two trained matrices, "
+            "A (r x in) and B (out x r). Any integer from 1 up to the encoder's hidden width."
+        ),
+    )
+    lora_alpha: float | None = Field(
+        default=None,
+        gt=0,
+        description=(
+            "LoRA scale alpha, any positive number. The add-on's output is multiplied by "
+            "lora_alpha / lora_rank before it is added to the frozen layer's output."
+        ),
+    )
+    lora_dropout: float | None = Field(
+        default=None,
+        ge=0,
+        lt=1,
+        description=(
+            "Dropout probability on the input of each LoRA add-on during training. It does not "
+            "touch the frozen layer's own path."
+        ),
+    )
+    lora_targets: list[LoraTarget] | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "Which weight matrices get a LoRA add-on, in every layer listed in lora_layers. "
+            "query, key and value are the attention projections; attention_output is the dense "
+            "layer after attention; feedforward_intermediate and feedforward_output are the two "
+            "dense layers of the feed-forward block. At least one; order does not matter."
+        ),
+    )
+    lora_layers: list[Annotated[int, Field(ge=0)]] | None = Field(
+        default=None,
+        min_length=1,
+        description=(
+            "Which encoder layers get LoRA add-ons, counted from 0 at the input side. At least "
+            "one, each below the encoder's number of layers; order does not matter."
+        ),
+    )
+
+    @field_validator("lora_targets", "lora_layers")
+    @classmethod
+    def stored_as_set(cls, value):
+        """These two are sets: one stored order makes equal settings hash equally."""
+        if value is None:
+            return value
+        if len(set(value)) != len(value):
+            raise ValueError("Entries must not repeat.")
+        return sorted(value)
 
     @model_validator(mode="after")
     def valid_shape(self):
@@ -135,7 +202,12 @@ class ArtifactPolicy(StrictModel):
 
 class TaskSpec(StrictModel):
     task_id: str = Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$")
-    adapter: Literal["mlp_classification", "cifar100_classification", "text_classification"]
+    adapter: Literal[
+        "mlp_classification",
+        "cifar100_classification",
+        "text_classification",
+        "text_lora_classification",
+    ]
     purpose: Literal["demo", "development", "evaluation"]
     protocol_status: Literal["demo", "draft", "ready"]
     dataset: DatasetSpec
@@ -167,6 +239,7 @@ class TaskSpec(StrictModel):
             "mlp_classification": {"synthetic_fixture", "local_csv"},
             "cifar100_classification": {"cifar100_npz"},
             "text_classification": {"text_jsonl"},
+            "text_lora_classification": {"text_jsonl"},
         }
         if self.dataset.kind not in allowed[self.adapter]:
             raise ValueError("Dataset kind does not match the task adapter.")
@@ -230,7 +303,7 @@ class PolicyChange(StrictModel):
 
 
 class TrialResult(StrictModel):
-    status: Literal["completed", "failed", "timeout", "rejected"]
+    status: Literal["completed", "screened", "failed", "timeout", "rejected"]
     metrics: dict[str, float] = Field(default_factory=dict)
     diagnostics: dict[str, float] = Field(default_factory=dict)
     compute_seconds: float = Field(ge=0)

@@ -58,6 +58,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     for arg in ("task", "recipe", "prepared", "out"):
         parser.add_argument(f"--{arg}", required=True, type=Path)
+    parser.add_argument("--stop-after-epoch", type=int)
+    parser.add_argument("--resume-from", type=Path)
     args = parser.parse_args()
     try:
         execute(
@@ -65,6 +67,8 @@ def main() -> None:
             Recipe.model_validate_json(args.recipe.read_text()),
             args.prepared,
             args.out,
+            stop_after_epoch=args.stop_after_epoch,
+            resume_from=args.resume_from,
         )
     except Exception as error:
         if not is_infrastructure_fault(error):

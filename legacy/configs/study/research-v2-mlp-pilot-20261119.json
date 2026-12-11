@@ -1,0 +1,246 @@
+{
+  "study_id": "research-v2-mlp-pilot-20261119",
+  "status": "approved",
+  "approval": {
+    "status": "approved",
+    "decision_record": "../../docs/V2_PILOT_APPROVED_20261119.md",
+    "decision_record_sha256": "6cc97301ae399495991bd20e15585f8da99aa2b9066052ba80899beaec286f1c",
+    "scope": "Only the five-search Covertype seed-1 V2 pilot: A/B/C/D/random, 600 charged seconds each, Luna, shared 25 USD API ceiling; three synthetic API role checks included in that ceiling; no automatic scale-up.",
+    "authorization_basis": "Explicit user decision: Use luna; then keep going i guess? make it work, in response to the presented five-search pilot.",
+    "unresolved": [],
+    "resolved_model": {
+      "model": "openrouter/openai/gpt-6-luna",
+      "source": "Explicit user decision: Use luna",
+      "date": "2026-11-19",
+      "pricing_source": "https://openrouter.ai/openai/gpt-6-luna",
+      "scope": "Use the same Luna model across A-D; this records the model choice, not launch approval."
+    }
+  },
+  "policy": "../policy.json",
+  "arms": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "random"
+  ],
+  "stop_on_target": false,
+  "artifact_policy": {
+    "retain_epoch_checkpoints": false,
+    "retain_epoch_logits": true
+  },
+  "common_limits": {
+    "max_trials": 20,
+    "max_api_calls": 80,
+    "max_context_chars": 200000,
+    "max_output_tokens": 16000,
+    "max_diagnostic_requests": 0
+  },
+  "baseline_stage": {
+    "per_trial_seconds": {
+      "covertype": 1800
+    }
+  },
+  "autopilot": {
+    "target_error_reduction": 0.1,
+    "per_trial_seconds_vs_baseline": 4.0,
+    "total_compute_vs_baseline_runs": 9.0,
+    "max_passes": 1,
+    "seconds_between_passes": 600,
+    "min_free_disk_gb": 20,
+    "max_api_usd": 25,
+    "score_test_at_end": false
+  },
+  "agent_stage": {
+    "model": "openrouter/openai/gpt-6-luna",
+    "reasoning_effort": null,
+    "api_base": "https://openrouter.ai/api/v1",
+    "api_timeout_seconds": 300,
+    "targets": {
+      "covertype": 0.8366
+    },
+    "per_trial_seconds": {
+      "covertype": 267
+    },
+    "total_compute_seconds": {
+      "covertype": 600
+    }
+  },
+  "tasks": {
+    "covertype": {
+      "template": "../covertype.template.json",
+      "device": "cuda",
+      "seeds": [
+        1
+      ],
+      "max_parameters": 500000,
+      "initial_recipe": {
+        "hidden_sizes": [
+          128,
+          64
+        ],
+        "activation": "relu",
+        "normalization": "none",
+        "dropout": 0.1,
+        "optimizer": "adamw",
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "batch_size": 128,
+        "epochs": 5,
+        "schedule": "cosine",
+        "warmup_fraction": 0.0,
+        "decay_fraction": 0.2,
+        "momentum": 0.0,
+        "feature_preprocessing": "standard"
+      },
+      "recipe_policy": "constraints",
+      "max_epochs": 1000,
+      "random_search": {
+        "hidden_sizes": {
+          "layers": {
+            "depth": [
+              1,
+              4
+            ],
+            "width": [
+              16,
+              1024
+            ]
+          }
+        },
+        "activation": {
+          "choice": [
+            "relu",
+            "tanh",
+            "gelu"
+          ]
+        },
+        "normalization": {
+          "choice": [
+            "none",
+            "layer_norm"
+          ]
+        },
+        "dropout": {
+          "uniform": [
+            0.0,
+            0.5
+          ]
+        },
+        "optimizer": {
+          "choice": [
+            "adamw",
+            "sgd"
+          ]
+        },
+        "momentum": {
+          "uniform": [
+            0.0,
+            0.95
+          ]
+        },
+        "learning_rate": {
+          "by_optimizer": {
+            "adamw": [
+              0.0001,
+              0.01
+            ],
+            "sgd": [
+              0.001,
+              0.3
+            ]
+          }
+        },
+        "weight_decay": {
+          "log_uniform": [
+            1e-06,
+            0.01
+          ]
+        },
+        "batch_size": {
+          "int_log": [
+            16,
+            512
+          ]
+        },
+        "epochs": {
+          "int": [
+            9,
+            36
+          ]
+        },
+        "schedule": {
+          "choice": [
+            "constant",
+            "cosine",
+            "wsd"
+          ]
+        },
+        "warmup_fraction": {
+          "uniform": [
+            0.0,
+            0.2
+          ]
+        },
+        "feature_preprocessing": {
+          "choice": [
+            "standard",
+            "none",
+            "signed_log_standard"
+          ]
+        },
+        "class_weighting": {
+          "choice": [
+            "none",
+            "balanced"
+          ]
+        },
+        "sampling": {
+          "choice": [
+            "shuffle",
+            "balanced"
+          ]
+        },
+        "label_smoothing": {
+          "uniform": [
+            0.0,
+            0.2
+          ]
+        },
+        "max_steps_vs_baseline": 9.0
+      }
+    }
+  },
+  "task_order": [
+    "covertype"
+  ],
+  "design_version": "v2-search-refinement",
+  "research": {
+    "design_version": "v2-search-refinement",
+    "branch_count": 2,
+    "full_diagnostics_for_all_agents": true,
+    "memory": "Empty per run; evidence-linked comparative lessons for C/D only.",
+    "parent_weights_reused": false,
+    "components": [
+      "architecture",
+      "optimization",
+      "regularization",
+      "input_or_class"
+    ],
+    "budget_reservations": {
+      "max_api_usd": 25,
+      "input_usd_per_million": 0.1,
+      "output_usd_per_million": 0.5,
+      "prompt_overhead_tokens": 1024
+    },
+    "max_additional_gpu_hours": 1,
+    "sources": [
+      "https://proceedings.neurips.cc/paper_files/paper/2025/hash/328b81881da145412f2bc56c998dfb6a-Abstract-Conference.html",
+      "https://arxiv.org/abs/2506.15692",
+      "https://proceedings.mlr.press/v306/chen26r.html"
+    ]
+  },
+  "baseline_sources": {
+    "covertype": "/home/ml-agent-v2-20261119/studies/covertype-baselines-v2-20261119"
+  }
+}

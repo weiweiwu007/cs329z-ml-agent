@@ -448,24 +448,29 @@ def _text_plan(root: Path, task: str, columns: list[str], revision: str, rule: s
     }
 
 
-def build_sst2(root: Path) -> dict:
+def build_sst2(root: Path, *, labeled_test: bool = True) -> dict:
     downloads, target = root / "downloads", root / "sources" / "sst2"
-    labels = {}
-    for line in (downloads / "setfit-sst2-test.jsonl").read_text(encoding="utf-8").split("\n"):
-        if line.strip():
-            record = json.loads(line)
-            labels[record["text"].strip()] = record["label"]
-    test = []
-    unmatched = 0
-    for row in _parquet_rows(downloads / "glue-sst2-test.parquet"):
-        label = labels.get(row["sentence"].strip())
-        unmatched += label is None
-        test.append({"sentence": row["sentence"], "label": label})
-    if unmatched:
-        raise ValueError(
-            f"{unmatched} GLUE SST-2 test sentences have no labeled match; the labeled-test "
-            "decision needs revisiting before this dataset can be used."
-        )
+    test = _parquet_rows(downloads / "glue-sst2-test.parquet")
+    if labeled_test:
+        labels = {}
+        for line in (downloads / "setfit-sst2-test.jsonl").read_text(encoding="utf-8").split("\n"):
+            if line.strip():
+                record = json.loads(line)
+                labels[record["text"].strip()] = record["label"]
+        matched = []
+        unmatched = 0
+        for row in test:
+            label = labels.get(row["sentence"].strip())
+            unmatched += label is None
+            matched.append({"sentence": row["sentence"], "label": label})
+        if unmatched:
+            raise ValueError(
+                f"{unmatched} GLUE SST-2 test sentences have no labeled match; the labeled-test "
+                "decision needs revisiting before this dataset can be used."
+            )
+        test = matched
+    elif any(row["label"] != -1 for row in test):
+        raise ValueError("Baseline-only SST-2 expects the official withheld test labels (-1).")
     columns = ["sentence", "label"]
     for split in ("train", "validation"):
         _write_tsv(
@@ -478,10 +483,21 @@ def build_sst2(root: Path) -> dict:
         root,
         "sst2",
         ["sentence"],
-        f"nyu-mll/glue@{GLUE_REVISION}; test labels from SetFit/sst2@{SETFIT_SST2_REVISION}",
-        "GLUE train and validation as published; GLUE test sentences joined to public labels "
-        "by exact text",
+        (
+            f"nyu-mll/glue@{GLUE_REVISION}; test labels from SetFit/sst2@{SETFIT_SST2_REVISION}"
+            if labeled_test
+            else f"nyu-mll/glue@{GLUE_REVISION}; official test labels withheld (-1)"
+        ),
+        (
+            "GLUE train and validation as published; GLUE test sentences joined to public labels "
+            "by exact text"
+            if labeled_test
+            else "GLUE train and validation as published; every official test row retained with "
+            "its original -1 label; baseline-only preparation, no test evaluation"
+        ),
     )
+    if not labeled_test:
+        plan["test_labels"] = "withheld"
     return _finish(root, "sst2", plan, class_names=BINARY_NAMES["sst2"])
 
 
@@ -521,7 +537,12 @@ def build_bert_tiny(root: Path) -> dict:
 
 
 def prepare_all(
-    root: Path, *, seed: int = SPLIT_SEED, fetch: bool = True, tasks: set[str] | None = None
+    root: Path,
+    *,
+    seed: int = SPLIT_SEED,
+    fetch: bool = True,
+    tasks: set[str] | None = None,
+    baseline_only: bool = False,
 ) -> dict:
     root = Path(root).resolve()
     if fetch:
@@ -531,7 +552,7 @@ def prepare_all(
         "spambase": lambda: build_spambase(root, seed),
         "covertype": lambda: build_covertype(root, seed),
         "mrpc": lambda: build_mrpc(root),
-        "sst2": lambda: build_sst2(root),
+        "sst2": lambda: build_sst2(root, labeled_test=not baseline_only),
         "cifar100": lambda: build_cifar100(root, seed),
     }
     manifests = {}
@@ -542,7 +563,15 @@ def prepare_all(
             continue
         output = root / "selected" / task
         if (output / "manifest.json").exists():
-            manifests[task] = read_json(output / "manifest.json")
+            manifest = read_json(output / "manifest.json")
+            if task == "sst2":
+                expected_mode = "withheld" if baseline_only else "labeled"
+                if manifest.get("test_labels", "labeled") != expected_mode:
+                    raise ValueError(
+                        "Existing SST-2 test-label mode differs from this preparation request. "
+                        "Preserve that dataset and use a separate data root for the new protocol."
+                    )
+            manifests[task] = manifest
             continue
         if output.exists():
             shutil.rmtree(output)

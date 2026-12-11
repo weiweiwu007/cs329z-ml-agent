@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import json
+import math
 import shutil
 from pathlib import Path
 
 import numpy as np
 
-from rsi_ml.schemas import Recipe, TaskSpec, digest
+from rsi_ml.schemas import LORA_FIELDS, Recipe, TaskSpec, digest
 
 from . import mlp
+
+# Both fine-tune the pinned BERT on text_jsonl data. The LoRA adapter freezes every pretrained
+# weight and trains only LoRA add-ons and the classifier.
+LORA_ADAPTER = "text_lora_classification"
+TEXT_ADAPTERS = ("text_classification", LORA_ADAPTER)
 
 
 def build_model(task: TaskSpec, recipe: Recipe, *, pretrained: bool = False):
@@ -19,10 +25,22 @@ def build_model(task: TaskSpec, recipe: Recipe, *, pretrained: bool = False):
     if task.adapter == "cifar100_classification":
         from .cnn import CifarResNet
 
-        return CifarResNet(task.dataset.num_classes, recipe)
-    from .text import BertClassifier
+        return CifarResNet(
+            task.dataset.num_classes, recipe, stem_stride=2 if image_side(task) >= 64 else 1
+        )
+    from .text import BertClassifier, BertLoraClassifier
 
+    if task.adapter == LORA_ADAPTER:
+        return BertLoraClassifier(task, recipe, pretrained=pretrained)
     return BertClassifier(task, recipe, pretrained=pretrained)
+
+
+def image_side(task: TaskSpec) -> int:
+    """Square RGB images: input_dim is 3 * side * side (3072 for CIFAR, 12288 for 64x64)."""
+    side = math.isqrt(task.dataset.input_dim // 3)
+    if 3 * side * side != task.dataset.input_dim:
+        raise ValueError("Image tasks need input_dim = 3 * side * side.")
+    return side
 
 
 def parameter_count(task: TaskSpec, recipe: Recipe) -> int:
@@ -31,7 +49,14 @@ def parameter_count(task: TaskSpec, recipe: Recipe) -> int:
     import torch
 
     with torch.device("meta"):
-        return sum(p.numel() for p in build_model(task, recipe).parameters())
+        return counted_parameters(task, build_model(task, recipe))
+
+
+def counted_parameters(task: TaskSpec, model) -> int:
+    """The reported model size: every parameter. A LoRA task reports only what it trains
+    (LoRA add-ons and classifier), since its frozen encoder is the same in every run."""
+    lora = task.adapter == LORA_ADAPTER
+    return sum(p.numel() for p in model.parameters() if p.requires_grad or not lora)
 
 
 # Fields a task family does not use. These stay at their inactive value; everything else is
@@ -45,6 +70,7 @@ INACTIVE_FIELDS = {
         "freeze_encoder_layers",
         "freeze_embeddings",
         "max_length",
+        *LORA_FIELDS,
     },
     "cifar100_classification": {
         "feature_preprocessing",
@@ -53,6 +79,7 @@ INACTIVE_FIELDS = {
         "freeze_embeddings",
         "max_length",
         "normalization",
+        *LORA_FIELDS,
     },
     "text_classification": {
         "feature_preprocessing",
@@ -60,6 +87,17 @@ INACTIVE_FIELDS = {
         "cnn_blocks",
         "augmentation",
         "normalization",
+        *LORA_FIELDS,
+    },
+    # The whole encoder is frozen, so the two freezing fields have nothing left to choose.
+    LORA_ADAPTER: {
+        "feature_preprocessing",
+        "cnn_channels",
+        "cnn_blocks",
+        "augmentation",
+        "normalization",
+        "freeze_encoder_layers",
+        "freeze_embeddings",
     },
 }
 _FAMILY_NOTES = {
@@ -76,6 +114,16 @@ _FAMILY_NOTES = {
         "The pretrained encoder is fixed. hidden_sizes sets the classifier head, "
         "freeze_encoder_layers cannot exceed the encoder's layers, and max_length cannot "
         "exceed its position embeddings. activation affects only classifier layers."
+    ),
+    LORA_ADAPTER: (
+        "Every pretrained weight is frozen. Only the LoRA add-ons and the classifier are "
+        "trained. A weight matrix W chosen by lora_targets and lora_layers computes "
+        "W x + (lora_alpha / lora_rank) * B A dropout(x): W is frozen, A starts random and B "
+        "starts at zero, so every run starts from the pretrained encoder unchanged. None of the "
+        "five lora_ fields may be null. hidden_sizes sets the classifier head, which starts "
+        "random and is always trained. dropout applies inside the frozen encoder and in the "
+        "classifier head; lora_dropout applies only to the add-ons' input. max_length cannot "
+        "exceed the encoder's position embeddings. activation affects only classifier layers."
     ),
 }
 
@@ -152,6 +200,7 @@ def validate_recipe(task: TaskSpec, recipe: Recipe) -> int:
         "max_length": None,
         "feature_preprocessing": None,
         "normalization": "none",
+        **dict.fromkeys(LORA_FIELDS),
     }
     for name in irrelevant[task.adapter]:
         if getattr(recipe, name) != defaults[name]:
@@ -211,8 +260,9 @@ def load_split(task: TaskSpec, split: str, *, source: Path | None = None):
     if task.adapter == "cifar100_classification":
         with np.load(path, allow_pickle=False) as data:
             x, labels, ids = data["images"].copy(), data["labels"].copy(), data["row_id"].copy()
-        if x.shape != (size, 3, 32, 32) or x.dtype != np.uint8:
-            raise ValueError("CIFAR images must be uint8 [N,3,32,32], with declared N.")
+        side = image_side(task)
+        if x.shape != (size, 3, side, side) or x.dtype != np.uint8:
+            raise ValueError(f"Images must be uint8 [N,3,{side},{side}], with declared N.")
         rows = x
     else:
         # Only a newline ends a row: text may contain U+0085 or U+2028, which splitlines() breaks on.
@@ -252,7 +302,7 @@ def prepare_task(task: TaskSpec, directory: Path) -> dict:
         for name, expected in manifest["artifact_hashes"].items():
             if mlp.file_hash(directory / name) != expected:
                 raise ValueError(f"Prepared artifact changed: {name}")
-        if task.adapter == "text_classification":
+        if task.adapter in TEXT_ADAPTERS:
             from .text import verify_checkpoint
 
             verify_checkpoint(task)
@@ -265,7 +315,7 @@ def prepare_task(task: TaskSpec, directory: Path) -> dict:
     val = load_split(task, "validation")
     if set(map(str, train[2])) & set(map(str, val[2])):
         raise ValueError("Train and validation source IDs overlap.")
-    if task.adapter == "text_classification":
+    if task.adapter in TEXT_ADAPTERS:
         from .text import verify_checkpoint
 
         verify_checkpoint(task)
@@ -281,20 +331,28 @@ def prepare_task(task: TaskSpec, directory: Path) -> dict:
             raise ValueError("Split manifest hash mismatch.")
         shutil.copyfile(task.dataset.split_manifest, directory / "split_manifest.json")
     torch.manual_seed(task.seed)
-    model = build_model(task, task.initial_recipe, pretrained=task.adapter == "text_classification")
+    model = build_model(task, task.initial_recipe, pretrained=task.adapter in TEXT_ADAPTERS)
     torch.save(model.state_dict(), directory / "initial_weights.pt")
     mlp.write_json(directory / "task.json", task.model_dump(mode="json"))
     manifest = {
         "task_hash": digest(task),
         "dataset_hash": digest(task.dataset),
         "starting_model_hash": mlp.state_hash(model.state_dict()),
-        "parameter_count": sum(p.numel() for p in model.parameters()),
+        "parameter_count": counted_parameters(task, model),
         "test_access": "not opened; supervisor-only scoring",
         "initialization": "pinned pretrained BERT plus seeded head"
         if task.text_model
         else "seeded random weights",
         "artifact_hashes": {p.name: mlp.file_hash(p) for p in directory.iterdir() if p.is_file()},
     }
+    if task.adapter == LORA_ADAPTER:
+        manifest["initialization"] = (
+            "pinned pretrained BERT, frozen, plus seeded LoRA add-ons and head"
+        )
+        manifest["parameter_count_meaning"] = "trained parameters: LoRA add-ons and head"
+        manifest["frozen_parameter_count"] = sum(
+            p.numel() for p in model.parameters() if not p.requires_grad
+        )
     mlp.write_json(manifest_path, manifest)
     for path in directory.iterdir():
         if path.is_file():
@@ -302,9 +360,9 @@ def prepare_task(task: TaskSpec, directory: Path) -> dict:
     return manifest
 
 
-def run_trial(task, recipe, prepared_dir, trial_dir, timeout):
+def run_trial(task, recipe, prepared_dir, trial_dir, timeout, **stage):
     # Shared subprocess launcher dispatches the correct trusted adapter.
-    return mlp.run_trial(task, recipe, prepared_dir, trial_dir, timeout)
+    return mlp.run_trial(task, recipe, prepared_dir, trial_dir, timeout, **stage)
 
 
 def score_test(task, prepared_dir, trial_dir, output_path):

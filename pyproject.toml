@@ -17,13 +17,10 @@ all = ["rsi-ml[api,text,data]"]
 dev = ["pytest>=8,<10", "ruff>=0.9"]
 
 [project.scripts]
-rsi-ml = "rsi_ml.cli:main"
+rsi-ml = "rsi_ml.rsi.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.setuptools.package-data]
-rsi_ml = ["knowledge.json", "intake_ui.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

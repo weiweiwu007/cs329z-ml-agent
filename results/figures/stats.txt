@@ -1,0 +1,27 @@
+MAIN RESULT (all studies): task, n, before mean, after mean +- sem, mean gain +- sem, studies improved, best after, worst after
+Letter     n=13 before=90.2 after=95.1+-0.44 gain=+4.9+-0.39 improved=13/13 best=96.9 worst=91.5
+Chess      n=13 before=57.6 after=61.7+-1.71 gain=+4.1+-1.90 improved=9/13 best=73.2 worst=51.9
+CIFAR-100  n= 7 before=48.1 after=55.5+-0.49 gain=+7.4+-1.45 improved=7/7 best=56.9 worst=53.4
+QNLI       n=11 before=77.7 after=82.3+-0.30 gain=+4.6+-0.38 improved=11/11 best=83.4 worst=80.4
+SST-2      n=11 before=76.8 after=78.1+-0.22 gain=+1.3+-0.24 improved=10/11 best=79.0 worst=76.5
+
+CATCH-UP: task, baseline best-so-far after run 1/2/3 (mean +- sem of 3 repeats), playbook first run
+Letter     86.5+-1.49 89.9+-1.57 92.2+-0.59 | playbook 95.1+-0.44
+Chess      54.9+-1.17 60.5+-0.69 62.6+-0.59 | playbook 61.7+-1.71
+CIFAR-100  48.5+-1.54 52.7+-1.78 52.8+-1.87 | playbook 55.5+-0.49
+QNLI       78.1+-0.83 78.2+-0.76 78.5+-0.65 | playbook 82.3+-0.30
+SST-2      76.6+-0.25 77.3+-0.78 77.7+-0.65 | playbook 78.1+-0.22
+
+LEARNING CURVE: task, studies, then rollouts:mean
+Letter     n=5 0:90.3 1:89.2 2:90.4 4:93.0 8:93.2 12:93.0 16:94.9 20:95.7 24:96.0
+Chess      n=5 0:56.9 1:52.7 2:54.5 4:59.7 8:62.3 12:62.0 16:65.9 20:66.2 24:66.4
+CIFAR-100  n=3 0:47.6 1:49.5 2:49.4 4:52.5 8:54.9 12:56.3 16:56.3 20:56.6 24:55.7
+QNLI       n=3 0:77.4 1:78.2 2:78.7 4:78.6 8:81.1 12:81.6 16:81.1 20:81.4 24:81.8
+SST-2      n=3 0:76.8 1:77.6 2:78.0 4:78.0 8:77.4 12:77.2 16:77.2 20:77.7 24:78.3
+
+SPECIFICITY: task, pooled before, then gain for general / numbers allowed / unrestricted
+Letter     before=90.4 +0.1 +2.9 +5.6
+Chess      before=57.3 -0.4 +3.3 +9.1
+CIFAR-100  before=47.9 +5.5 +11.0 +7.8
+QNLI       before=77.6 +1.9 +3.0 +4.1
+SST-2      before=77.0 +0.8 +1.1 +1.3

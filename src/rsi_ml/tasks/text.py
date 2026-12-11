@@ -87,6 +87,18 @@ class BertClassifier(nn.Module):
         return self.classifier(pooled)
 
 
+class BertLoraClassifier(BertClassifier):
+    """LoRA-only adaptation: the pretrained encoder is frozen whole (embeddings, every layer,
+    every bias and LayerNorm). Only the LoRA add-ons and the classifier head get gradients."""
+
+    def __init__(self, task: TaskSpec, recipe: Recipe, *, pretrained: bool):
+        # The head is created before the add-ons, so its seeded start does not depend on them.
+        super().__init__(task, recipe, pretrained=pretrained)
+        from .lora import apply_lora
+
+        self.lora_modules = apply_lora(self.encoder, recipe)
+
+
 def tokenize(task: TaskSpec, recipe: Recipe, rows: list[dict]) -> dict[str, torch.Tensor]:
     from transformers import AutoTokenizer
 

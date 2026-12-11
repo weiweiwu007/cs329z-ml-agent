@@ -17,7 +17,8 @@ def import_data(plan_path: Path, output: Path) -> dict:
 
     CIFAR binary records contain a coarse label, fine label, then 3072 RGB bytes.
     CSV/TSV supports Spambase/OpenML and SST-2/MRPC respectively. Unlabeled GLUE
-    test rows cannot be graded: explicitly select a held-out labeled split.
+    test rows cannot be graded. An explicit test_labels='withheld' plan may retain
+    their original -1 labels for baseline-only preparation, never for training.
     """
     plan = read_json(plan_path)
     required = ("identity", "revision", "selection_rule", "selection_seed")
@@ -30,6 +31,11 @@ def import_data(plan_path: Path, output: Path) -> dict:
     root = plan_path.resolve().parent
     sources, source_info = {}, {}
     kind = plan["kind"]
+    test_labels = plan.get("test_labels", "labeled")
+    if test_labels not in {"labeled", "withheld"}:
+        raise ValueError("test_labels must be 'labeled' or 'withheld'.")
+    if test_labels == "withheld" and kind != "text_tsv":
+        raise ValueError("Withheld test labels are supported only for explicit text imports.")
     for name, entry in plan["sources"].items():
         path = (root / entry["path"]).resolve()
         if file_hash(path) != entry["sha256"]:
@@ -102,7 +108,12 @@ def import_data(plan_path: Path, output: Path) -> dict:
                     target: source[i][column] for target, column in plan["text_columns"].items()
                 }
                 record.update(row_id=row_id, label=int(source[i][plan["label_column"]]))
-                if record["label"] not in (0, 1):
+                if split == "test" and test_labels == "withheld":
+                    if record["label"] != -1:
+                        raise ValueError(
+                            "Withheld test rows must preserve their original -1 labels."
+                        )
+                elif record["label"] not in (0, 1):
                     raise ValueError("Text classification source needs public binary labels.")
                 records.append(record)
             path.write_text(
@@ -126,5 +137,7 @@ def import_data(plan_path: Path, output: Path) -> dict:
         "splits": files,
         "normalization": "none; raw inputs retained for later preprocessing",
     }
+    if test_labels == "withheld":
+        manifest.update(test_labels="withheld", test_evaluation_allowed=False)
     write_json(output / "manifest.json", manifest)
     return manifest
