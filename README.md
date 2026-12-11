@@ -131,8 +131,8 @@ One study gives one playbook, and studies differ from each other; the table abov
 
 ## Results without a GPU
 
-[`results/`](results/) holds the tables behind every number in the report, four playbooks as the
-agent wrote them, and the figures. To redraw the figures and recompute the numbers:
+[`results/`](results/) holds the tables behind every number in the report, the playbook of every
+study (49) as the agent wrote it, and the figures. To redraw the figures and recompute the numbers:
 
 ```bash
 pip install matplotlib
@@ -146,9 +146,9 @@ python scripts/make_report_figures.py
 | `src/rsi_ml/rsi/` | The agent: `prompts.py` (the fixed instructions), `session.py` (one rollout), `checker.py`, `study.py` (study, exam, ablation), `tasks.py`, `datasets.py`, `cli.py` |
 | `src/rsi_ml/tasks/` | The fixed training programs: `mlp.py`, `cnn.py`, `lora.py` |
 | `tests/` | Tests of the trainers (tiny models) and of the loop, checker and playbook (scripted LLM) |
-| `results/` | Result tables, figures and playbooks of the report |
+| `results/` | Result tables, figures and all 49 playbooks of the report |
 | `scripts/make_report_figures.py` | Draws the report's figures from `results/tables/` |
-| `scripts/lab/` | The scripts that queued the reported studies on a shared GPU server. Their paths are fixed to that server; they are kept as a record |
+| `scripts/lab/` | Every script used to run, monitor, check and analyze the reported studies on a shared GPU server. Their paths are fixed to that server; they are kept as a record |
 | `legacy/` | Earlier versions of the project (hand-designed workflows), not used by the final agent |
 
 The agent cannot write or run code: it only fills in the settings of the fixed training programs,

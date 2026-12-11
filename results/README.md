@@ -24,14 +24,18 @@ with LoRA), for example `r10-mexpb`. Task names: `letter-e5` is Letter with at m
 
 ## Playbooks
 
-The notes exactly as the agent wrote them, followed by every edit and its reason.
+`playbooks/` holds the playbook of every study in the tables, 49 in all: the notes exactly as the
+agent wrote them, followed by every edit and its reason. The file name is the study name plus the
+model kind.
 
-| File | Study |
-|---|---|
-| `playbooks/r10-mexpb-mlp.md` | MLP, practiced on Covertype. The playbook quoted in the report (best Chess score) |
-| `playbooks/r10-cexph-cnn.md` | CNN, practiced on CIFAR-10 (best CIFAR-100 score) |
-| `playbooks/r10-lexpf-lora.md` | Transformer, practiced on MNLI (best QNLI score) |
-| `playbooks/r10-lexpb-lora.md` | Transformer, the study used for the note-removal test |
+| Studies | Rule for writing notes | Count |
+|---|---|---:|
+| `r7-*`, `r8-*`, `r10-*` | No restriction (the reported agent) | 31 |
+| `r11-*` | General advice only | 9 |
+| `r12-*` | General, numbers allowed | 9 |
+
+`r10-mexpb-mlp.md` is the playbook quoted in the report (best Chess score). `r10-cexph-cnn.md` has
+the best CIFAR-100 score and `r10-lexpf-lora.md` the best QNLI score.
 
 ## Figures
 
